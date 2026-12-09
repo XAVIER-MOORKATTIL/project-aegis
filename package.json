@@ -1,0 +1,17 @@
+{
+  "name": "project-aegis",
+  "private": true,
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c cyan,magenta \"npm:dev --workspace @aegis/server\" \"npm:dev --workspace @aegis/client\"",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "start": "npm run start --workspace @aegis/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}
