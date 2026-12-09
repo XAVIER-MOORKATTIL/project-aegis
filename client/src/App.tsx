@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
-const API_BASE_URL = "http://localhost:4000";
+const API_BASE_URL = (import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/$/, "");
 const POLL_INTERVAL_MS = 4000;
 const RACE_REQUEST_COUNT = 20;
 
@@ -733,7 +733,7 @@ export default function App() {
 
       <footer className="app-footer">
         <span>PROJECT AEGIS <b>·</b> LEDGER &amp; INTEGRITY MONITOR</span>
-        <span>API <code>localhost:4000</code> <b>·</b> {health ? `UP ${health.uptimeSeconds}s` : "CONNECTING"}</span>
+        <span>API <code>{API_BASE_URL}</code> <b>·</b> {health ? `UP ${health.uptimeSeconds}s` : "CONNECTING"}</span>
       </footer>
     </main>
   );
