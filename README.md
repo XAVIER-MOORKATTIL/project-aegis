@@ -1,5 +1,20 @@
 # Project Aegis
 
+## Live Production Deployment
+
+- **Live Control Plane (Vercel):** https://project-aegis-rho.vercel.app
+- **Live API Health Check (Render):** https://project-aegis-api-80lr.onrender.com/api/health
+
+```text
+Browser
+  -> Vercel Control Plane
+  -> Render Express API
+  -> MongoDB Atlas Replica Set
+```
+
+**Four verified invariants:** Boot Gatekeeper; Atomic Idempotency;
+Integer-Cent ACID Transfers; SHA-256 Hash-Chain Audit.
+
 Full-stack TypeScript monorepo with an Express/MongoDB API and a Vite/React
 client.
 
