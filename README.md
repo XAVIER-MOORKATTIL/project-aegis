@@ -3,6 +3,55 @@
 Full-stack TypeScript monorepo with an Express/MongoDB API and a Vite/React
 client.
 
+## Architecture
+
+### Boot Gatekeeper
+
+The API loads `MONGODB_URI` from the workspace-root `.env` and refuses to bind
+an HTTP port if the URI is absent, Atlas cannot be reached, or the database
+does not report replica-set transaction support. Startup runs the `hello`
+topology check (falling back to `isMaster`) and creates then verifies the
+unique account, idempotency-key, ledger-sequence, and block-hash indexes before
+Express starts listening.
+
+### Atlas ACID escrow
+
+Account creation and its ledger event commit in one MongoDB transaction.
+Transfers claim the unique `Idempotency-Key` as their first transactional
+write, then atomically debit and credit BSON 64-bit integer cent balances,
+append the ledger event, and cache the receipt. Duplicate requests return the
+original cached receipt; a failed/overdraft transaction commits no partial
+balance or ledger changes.
+
+### SHA-256 integrity chain
+
+Ledger blocks are append-only application records ordered by `sequenceIndex`.
+The first account establishes the genesis block with `previousHash: "GENESIS"`;
+later account events and transfers link to the previous block hash. Transfer
+hashes use the exact concatenation documented below. `GET /api/audit/verify`
+streams Atlas blocks from genesis, verifies sequence and previous-hash links,
+and recomputes each block hash.
+
+### Chaos verification
+
+Run `npm run chaos-test --workspace=@aegis/server` while the API and Atlas are
+available. The script runs four proofs:
+
+1. **Concurrency:** 25 simultaneous transfers sharing one idempotency key
+   return one receipt, append one block, and move exactly $100.00.
+2. **Overdraft:** 10 simultaneous $500.00 transfers from a $900.00 test balance
+   produce one success and nine clean HTTP 409/400 failures.
+3. **Tamper detection:** the script changes `amountCents` on its test transfer
+   block, verifies the exact corrupted sequence is reported, then restores the
+   original value and confirms the chain verifies again.
+4. **Signed report:** an Ed25519-signed summary includes the commit SHA,
+   timestamp, and PASS/FAIL result for every proof. Its keypair is ephemeral;
+   the report includes the public key for signature verification.
+
+The chaos script writes uniquely named test accounts and successful transfers
+to the configured Atlas database; those account and transfer records remain
+after the run. Only the temporary tamper-test edit is restored.
+
 ## Requirements
 
 - Node.js 20 or newer
@@ -25,6 +74,8 @@ opening its HTTP listener. Existing duplicate values will prevent startup.
 - `npm run build` — build both workspaces
 - `npm run typecheck` — type-check both workspaces
 - `npm start` — run the boot-gated API
+- `npm run chaos-test --workspace=@aegis/server` — run the four live Atlas
+  verification proofs described above
 
 The API health endpoint is `GET /api/health`. It reports the live replica-set
 topology, verified index names, and server uptime.
